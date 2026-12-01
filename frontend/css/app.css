@@ -207,6 +207,18 @@ body {
   font-size: 0.8rem;
 }
 
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: var(--border);
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+}
+
+.btn:disabled:hover {
+  border-color: var(--border);
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;

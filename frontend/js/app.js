@@ -95,6 +95,7 @@ createApp({
     const clearingRuns = ref([]);
     const bids = ref([]);
     const ledger = ref([]);
+    const promotionEligible = ref({});
     const congestionRows = ref([]);
     const imbalanceRows = ref([]);
     const marketDays = ref([]);
@@ -170,6 +171,10 @@ createApp({
         .reduce((s, r) => s + Number(r.energy_mwh), 0)
         .toFixed(2)
     );
+    // gridclear-08：可升正由服务端按「本时段有草案且已封存快照」判定，杜绝无快照假绿
+    const promoteDisabled = computed(
+      () => !promotionEligible.value[String(selectedPeriod.value)]
+    );
 
     function flashOk(msg) {
       actionOk.value = msg;
@@ -239,7 +244,9 @@ createApp({
       bids.value = (await api.bids(selectedPeriod.value)).items;
     }
     async function loadLedger() {
-      ledger.value = (await api.ledger()).items;
+      const data = await api.ledger();
+      ledger.value = data.items;
+      promotionEligible.value = data.promotion_eligible || {};
     }
     async function loadCongestion() {
       congestionRows.value = (await api.congestion()).items;
@@ -311,10 +318,15 @@ createApp({
       }
     }
     async function doPromote() {
+      if (promoteDisabled.value) {
+        flashErr(new Error("无已封存出清快照或无可升正草案，禁止升正"));
+        return;
+      }
       try {
         await api.post("/api/settlements/promote", { period_id: selectedPeriod.value });
         flashOk("草案已升正");
         await loadLedger();
+        await loadPeriodBoard();
       } catch (e) {
         flashErr(e);
       }
@@ -396,6 +408,8 @@ createApp({
       bidForm,
       ledger,
       filteredLedger,
+      promotionEligible,
+      promoteDisabled,
       formalCount,
       draftCount,
       totalEnergy,
